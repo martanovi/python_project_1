@@ -45,3 +45,6 @@ make project
 ## Демонстрация
 
 Демонстрация игрового процесса (победный сценарий):
+
+
+https://asciinema.org/a/XOUv9dS8vm0hNdO1hDvgUkwgM
