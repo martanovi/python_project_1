@@ -1,7 +1,7 @@
 [project]
 name = "project1-novikova-marta-group11"
 version = "0.1.0"
-description = ""
+description = "Текстовая adventure игра 'Лабиринт сокровищ'"
 authors = [
     {name = "Marta Novikova",email = "martanovi96@gmail.com"}
 ]

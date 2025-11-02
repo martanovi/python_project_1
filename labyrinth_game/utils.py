@@ -1,7 +1,17 @@
 # labyrinth_game/utils.py
 
 import math
-from labyrinth_game.constants import ROOMS
+
+from labyrinth_game.constants import (
+    EVENT_FIND_COIN,
+    EVENT_PROBABILITY,
+    EVENT_SCARY_NOISE,
+    EVENT_TRIGGER_TRAP,
+    EVENT_TYPES_COUNT,
+    ROOMS,
+    TRAP_DAMAGE_RANGE,
+    TRAP_DEATH_THRESHOLD,
+)
 
 
 def pseudo_random(seed, modulo):
@@ -44,8 +54,8 @@ def trigger_trap(game_state):
         print(f"В результате падения вы потеряли: {lost_item}")
     else:
         # Инвентарь пуст проверяем на game over
-        damage_roll = pseudo_random(game_state['steps_taken'], 10)
-        if damage_roll < 3:
+        damage_roll = pseudo_random(game_state['steps_taken'], TRAP_DAMAGE_RANGE)
+        if damage_roll < TRAP_DEATH_THRESHOLD:
             print("Ловушка оказалась смертельной! Вы погибли.")
             game_state['game_over'] = True
         else:
@@ -59,21 +69,21 @@ def random_event(game_state):
     Args:
         game_state: Словарь с состоянием игры
     """
-    # Проверяем, произойдет ли событие вообще (вероятность 1/10)
-    event_trigger = pseudo_random(game_state['steps_taken'], 10)
+    # Проверяем, произойдет ли событие вообще
+    event_trigger = pseudo_random(game_state['steps_taken'], EVENT_PROBABILITY)
     
     if event_trigger == 0:
         # Выбираем, какое событие произойдет
-        event_type = pseudo_random(game_state['steps_taken'] + 1, 3)
+        event_type = pseudo_random(game_state['steps_taken'] + 1, EVENT_TYPES_COUNT)
         
-        if event_type == 0:
+        if event_type == EVENT_FIND_COIN:
             # Сценарий 1: Находка
             print("\nВы заметили что-то блестящее на полу...")
             print("Это монета! Вы подобрали её.")
             current_room_name = game_state['current_room']
             ROOMS[current_room_name]['items'].append('coin')
         
-        elif event_type == 1:
+        elif event_type == EVENT_SCARY_NOISE:
             # Сценарий 2: Испуг
             print("\nВы слышите тревожный шорох в темноте...")
             if 'sword' in game_state['player_inventory']:
@@ -81,9 +91,11 @@ def random_event(game_state):
             else:
                 print("Что-то пробежало мимо вас в темноте.")
         
-        elif event_type == 2:
+        elif event_type == EVENT_TRIGGER_TRAP:
             # Сценарий 3: Срабатывание ловушки
-            if game_state['current_room'] == 'trap_room' and 'torch' not in game_state['player_inventory']:
+            is_trap_room = game_state['current_room'] == 'trap_room'
+            has_no_torch = 'torch' not in game_state['player_inventory']
+            if is_trap_room and has_no_torch:
                 print("\nВ темноте вы случайно наступаете на нажимную плиту!")
                 trigger_trap(game_state)
 

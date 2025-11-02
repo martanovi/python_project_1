@@ -1,5 +1,16 @@
 # labyrinth_game/constants.py
 
+# Константы для случайных событий
+EVENT_PROBABILITY = 10  # Вероятность случайного события (1 из 10)
+EVENT_TYPES_COUNT = 3  # Количество типов случайных событий
+TRAP_DAMAGE_RANGE = 10  # Диапазон для генерации урона от ловушки
+TRAP_DEATH_THRESHOLD = 3  # Порог смертельного урона от ловушки
+
+# Типы событий
+EVENT_FIND_COIN = 0
+EVENT_SCARY_NOISE = 1
+EVENT_TRIGGER_TRAP = 2
+
 COMMANDS = {
     "go <direction>": "перейти в направлении (north/south/east/west)",
     "look": "осмотреть текущую комнату",
