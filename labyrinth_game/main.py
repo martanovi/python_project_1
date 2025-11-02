@@ -1,7 +1,17 @@
 #!/usr/bin/env python
 
-from labyrinth_game.player_actions import get_input, move_player, take_item, show_inventory, use_item
-from labyrinth_game.utils import describe_current_room, solve_puzzle, show_help
+from labyrinth_game.player_actions import (
+    get_input,
+    move_player,
+    show_inventory,
+    take_item,
+    use_item,
+)
+from labyrinth_game.utils import (
+    describe_current_room,
+    show_help,
+    solve_puzzle,
+)
 
 
 def process_command(game_state, command):
