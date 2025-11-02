@@ -1,7 +1,7 @@
 # labyrinth_game/player_actions.py
 
 from labyrinth_game.constants import ROOMS
-from labyrinth_game.utils import describe_current_room
+from labyrinth_game.utils import describe_current_room, random_event
 
 
 def get_input(prompt="> "):
@@ -52,12 +52,24 @@ def move_player(game_state, direction):
     
     # Проверяем, существует ли выход в этом направлении
     if direction in current_room['exits']:
+        next_room = current_room['exits'][direction]
+        
+        # Проверяем, если переходим в treasure_room
+        if next_room == 'treasure_room':
+            if 'rusty_key' in game_state['player_inventory']:
+                print("Вы используете найденный ключ, чтобы открыть путь в комнату сокровищ.")
+            else:
+                print("Дверь заперта. Нужен ключ, чтобы пройти дальше.")
+                return
+        
         # Обновляем текущую комнату
-        game_state['current_room'] = current_room['exits'][direction]
+        game_state['current_room'] = next_room
         # Увеличиваем счетчик шагов
         game_state['steps_taken'] += 1
         # Выводим описание новой комнаты
         describe_current_room(game_state)
+        # Запускаем случайное событие
+        random_event(game_state)
     else:
         print("Нельзя пойти в этом направлении.")
 

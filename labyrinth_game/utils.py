@@ -1,6 +1,91 @@
 # labyrinth_game/utils.py
 
+import math
 from labyrinth_game.constants import ROOMS
+
+
+def pseudo_random(seed, modulo):
+    """
+    Генерирует псевдослучайное число на основе синуса.
+    
+    Args:
+        seed: Целое число (например, количество шагов)
+        modulo: Целое число для определения диапазона результата
+        
+    Returns:
+        Целое число в диапазоне [0, modulo)
+    """
+    # Берем синус от seed, умноженного на большое число с дробной частью
+    sin_value = math.sin(seed * 12.9898)
+    # Умножаем на другое большое число
+    large_value = sin_value * 43758.5453
+    # Получаем дробную часть
+    fractional_part = large_value - math.floor(large_value)
+    # Умножаем на modulo и отбрасываем дробную часть
+    result = int(fractional_part * modulo)
+    return result
+
+
+def trigger_trap(game_state):
+    """
+    Имитирует срабатывание ловушки с негативными последствиями.
+    
+    Args:
+        game_state: Словарь с состоянием игры
+    """
+    print("Ловушка активирована! Пол стал дрожать...")
+    
+    # Проверяем есть ли предметы в инвентаре
+    if game_state['player_inventory']:
+        # Используем pseudo_random для выбора случайного предмета
+        inventory_size = len(game_state['player_inventory'])
+        random_index = pseudo_random(game_state['steps_taken'], inventory_size)
+        lost_item = game_state['player_inventory'].pop(random_index)
+        print(f"В результате падения вы потеряли: {lost_item}")
+    else:
+        # Инвентарь пуст проверяем на game over
+        damage_roll = pseudo_random(game_state['steps_taken'], 10)
+        if damage_roll < 3:
+            print("Ловушка оказалась смертельной! Вы погибли.")
+            game_state['game_over'] = True
+        else:
+            print("Вам удалось уцелеть, но это было близко!")
+
+
+def random_event(game_state):
+    """
+    Генерирует случайные события во время перемещения.
+    
+    Args:
+        game_state: Словарь с состоянием игры
+    """
+    # Проверяем, произойдет ли событие вообще (вероятность 1/10)
+    event_trigger = pseudo_random(game_state['steps_taken'], 10)
+    
+    if event_trigger == 0:
+        # Выбираем, какое событие произойдет
+        event_type = pseudo_random(game_state['steps_taken'] + 1, 3)
+        
+        if event_type == 0:
+            # Сценарий 1: Находка
+            print("\nВы заметили что-то блестящее на полу...")
+            print("Это монета! Вы подобрали её.")
+            current_room_name = game_state['current_room']
+            ROOMS[current_room_name]['items'].append('coin')
+        
+        elif event_type == 1:
+            # Сценарий 2: Испуг
+            print("\nВы слышите тревожный шорох в темноте...")
+            if 'sword' in game_state['player_inventory']:
+                print("Вы быстро выхватываете меч и отпугиваете существо!")
+            else:
+                print("Что-то пробежало мимо вас в темноте.")
+        
+        elif event_type == 2:
+            # Сценарий 3: Срабатывание ловушки
+            if game_state['current_room'] == 'trap_room' and 'torch' not in game_state['player_inventory']:
+                print("\nВ темноте вы случайно наступаете на нажимную плиту!")
+                trigger_trap(game_state)
 
 
 def describe_current_room(game_state):
@@ -65,16 +150,45 @@ def solve_puzzle(game_state):
     # Получаем ответ от пользователя
     user_answer = get_input("Ваш ответ: ").lower().strip()
     
-    # Сравниваем с правильным ответом
-    if user_answer == correct_answer.lower():
+    # Определяем альтернативные ответы для разных комнат
+    acceptable_answers = [correct_answer.lower()]
+    
+    if current_room_name == 'hall':
+        # Для ответа 10 принимаем также десять
+        acceptable_answers.extend(['10', 'десять'])
+    elif current_room_name == 'dungeon':
+        # Для ответа 7 принимаем также семь
+        acceptable_answers.extend(['7', 'семь'])
+    
+    # Сравниваем с правильными ответами
+    if user_answer in acceptable_answers:
         print("Верно! Вы решили загадку!")
         # Убираем загадку из комнаты
         room['puzzle'] = None
-        # Добавляем награду
-        print("За решение загадки вы получаете treasure_key!")
-        game_state['player_inventory'].append('treasure_key')
+        
+        # Награда зависит от комнаты
+        if current_room_name == 'hall':
+            print("За решение загадки вы получаете treasure_key!")
+            game_state['player_inventory'].append('treasure_key')
+        elif current_room_name == 'trap_room':
+            print("Плиты перестали двигаться. Теперь здесь безопаснее.")
+        elif current_room_name == 'library':
+            print("Свиток светится и исчезает. Вы получаете ancient_scroll!")
+            game_state['player_inventory'].append('ancient_scroll')
+        elif current_room_name == 'dungeon':
+            print("Стены перестали давить. Вы получаете freedom_token!")
+            game_state['player_inventory'].append('freedom_token')
+        elif current_room_name == 'secret_chamber':
+            print("Руны вспыхивают. Вы получаете magic_crystal!")
+            game_state['player_inventory'].append('magic_crystal')
+        else:
+            print("За решение загадки вы чувствуете себя умнее!")
     else:
         print("Неверно. Попробуйте снова.")
+        # Если неверный ответ в trap_room, активируем ловушку
+        if current_room_name == 'trap_room':
+            print("Плиты начинают двигаться!")
+            trigger_trap(game_state)
 
 
 def attempt_open_treasure(game_state):
@@ -132,13 +246,13 @@ def attempt_open_treasure(game_state):
         print("Вы отступаете от сундука.")
 
 
-def show_help():
+def show_help(commands):
+    """
+    Отображает справку по доступным командам.
+    
+    Args:
+        commands: Словарь с командами и их описаниями
+    """
     print("\nДоступные команды:")
-    print("  go <direction>  - перейти в направлении (north/south/east/west)")
-    print("  look            - осмотреть текущую комнату")
-    print("  take <item>     - поднять предмет")
-    print("  use <item>      - использовать предмет из инвентаря")
-    print("  inventory       - показать инвентарь")
-    print("  solve           - попытаться решить загадку в комнате")
-    print("  quit            - выйти из игры")
-    print("  help            - показать это сообщение")
+    for command, description in commands.items():
+        print(f"  {command:<16} - {description}")

@@ -1,5 +1,6 @@
 #!/usr/bin/env python
 
+from labyrinth_game.constants import COMMANDS
 from labyrinth_game.player_actions import (
     get_input,
     move_player,
@@ -8,6 +9,7 @@ from labyrinth_game.player_actions import (
     use_item,
 )
 from labyrinth_game.utils import (
+    attempt_open_treasure,
     describe_current_room,
     show_help,
     solve_puzzle,
@@ -45,6 +47,9 @@ def process_command(game_state, command):
             else:
                 print("Укажите направление: north, south, east, west")
         
+        case "north" | "south" | "east" | "west":
+            move_player(game_state, action)
+        
         case "take":
             if argument:
                 take_item(game_state, argument)
@@ -55,14 +60,18 @@ def process_command(game_state, command):
             show_inventory(game_state)
         
         case "solve":
-            solve_puzzle(game_state)
+            # В treasure_room вызываем attempt_open_treasure вместо solve_puzzle
+            if game_state['current_room'] == 'treasure_room':
+                attempt_open_treasure(game_state)
+            else:
+                solve_puzzle(game_state)
         
         case "quit" | "exit":
             print("Спасибо за игру!")
             game_state['game_over'] = True
         
         case "help":
-            show_help()
+            show_help(COMMANDS)
         
         case _:
             print(f"Неизвестная команда: '{action}'. Введите 'help' для списка команд.")
